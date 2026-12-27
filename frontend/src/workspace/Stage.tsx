@@ -93,6 +93,7 @@ export default function Stage({trace,index,project}:{trace:Trace,index:number,pr
   const pipeline=line.match(/\b(map|filter|reduce)\s*\(|\bfor\b.+\bin\b/)
   const concurrent=trace.steps.some(x=>x.task||x.thread!==s.thread||x.state==='sleeping'||x.state==='waiting')
   const returns=past.filter(x=>x.event==='return'&&x.func!=='<module>')
+  const returnRows=returns.map((r,i)=><div className="pass" key={i}><small>{r.func}() → {r.valueType}</small> {r.valueRepr||show(r.value)}</div>)
   const files={...Object.fromEntries(Object.entries(project.files).filter(([k])=>!k.endsWith('.py'))),...s.files}
   const decorators=(project.files[s.file]||'').split('\n')
   const at=decorators.findIndex(l=>l.includes('def '+s.func+'('))
@@ -137,7 +138,10 @@ export default function Stage({trace,index,project}:{trace:Trace,index:number,pr
       })}
     </section>
     <Calls past={localPast}/>
-    {returns.length>0&&<section><h4>Return values · {returns.length}</h4>{returns.map((r,i)=><div className="pass" key={i}><small>{r.func}() → {r.valueType}</small> {r.valueRepr||show(r.value)}</div>)}</section>}
+    {returns.length>0&&<section><h4>Return values · {returns.length}</h4>
+      {returns.length>3&&<details><summary>{returns.length-3} earlier returns</summary>{returnRows.slice(0,-3)}</details>}
+      {returnRows.slice(-3)}
+    </section>}
     {Object.keys(files).length>0&&<section><h4>Workspace files</h4>
       {(s.event==='replace'||line.includes('os.replace('))&&<div className="flow">Atomic swap · {s.operation||line.trim()}</div>}
       {Object.entries(files).map(([k,v])=><details key={k} open={changed(v,prev?.files?.[k]??project.files[k])}><summary>{k}</summary><pre>{String(v).slice(0,2048)}</pre></details>)}</section>}

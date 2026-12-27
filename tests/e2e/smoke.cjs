@@ -30,6 +30,7 @@ async function smoke(url){
     page.on('dialog',async d=>d.message().startsWith('Run trusted Python')?d.accept():d.dismiss())
     await page.goto(url)
     const examples=page.getByLabel('Choose example')
+    await require('./presentation.cjs')(page)
     for(const name of ['comprehension','slicing','counting','sorting','pairs']){
       await examples.selectOption(name+'.py')
       assert((await page.locator('.bar').innerText()).includes(name+'.py'))

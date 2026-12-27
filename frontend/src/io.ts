@@ -49,8 +49,8 @@ export async function png(){
    field.setAttribute('value',source.value)
    field.toggleAttribute('checked',source.checked)
  })
- clone.querySelectorAll<HTMLElement>('.scene,.lines').forEach((container,i)=>{
-   const original=el.querySelectorAll<HTMLElement>('.scene,.lines')[i]
+ clone.querySelectorAll<HTMLElement>('.scene:not([data-fit=true]),.lines').forEach((container,i)=>{
+   const original=el.querySelectorAll<HTMLElement>('.scene:not([data-fit=true]),.lines')[i]
    const wrapper=document.createElement('div')
    wrapper.style.cssText='flex:none;transform:translate(-'+original.scrollLeft+'px,-'+original.scrollTop+'px)'
    wrapper.append(...Array.from(container.childNodes))

@@ -2,9 +2,13 @@
 
 Download [PyLens.html](https://github.com/umeshchpadhy/PyLens/raw/refs/heads/main/PyLens.html) and open it in a current browser. Use the top-left menu for five animated lessons and six recorded CPython examples. Press Play or step with the arrows. Graph shows files and Output shows stdout. Edit code opens a working copy. ZIP imports require main.py and text files. Project JSON exports include source files and input. Keep them private if sensitive.
 
+## Full-screen playback
+
+Select **Full screen** beside the filename or press **F**. The diagram fits the available space automatically. Select **Code** or press **C** for an independently scrollable source pane. Use **Final result** to jump to the last step, or **Output** for printed text. Large traces use page buttons instead of a vertical scrollbar. Press **Esc** or **Exit** to return without losing the step. If the browser declines full screen, the presentation fills the current window.
+
 ## Explore a program
 
-- **Code** fills the workspace with the current file. Select **Edit code** to change a lesson. On wider screens, drag **Code width** in **Visualize** to resize the split.
+- **Code** fills the workspace with the current file. Select **Edit code** to change a lesson. The split automatically reserves most of the width for the visualizer.
 - **Visualize** explains each step and highlights the corresponding line. Expand a collection to inspect its contents or select **Changes only** to focus on recent changes. A completed Python run can still be playing back.
 - **Graph** opens the project map. Select a file to pause playback and inspect its source. Search appears for projects with more than four files.
 - **Output** follows playback. Move the step slider to the end for the complete output.

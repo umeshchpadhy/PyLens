@@ -22,7 +22,6 @@ export function useStudio(){
  const [message,setMessage]=useState('')
  const [busy,setBusy]=useState(false)
  const [phase,setPhase]=useState('Guided example')
- const [size,setSize]=useState(42)
  const input=useRef<HTMLInputElement>(null),pane=useRef<HTMLDivElement>(null),epoch=useRef(0)
  const recorded=Object.keys(advanced).find(k=>recordings[k]===trace),preset=core[lesson],step=trace.steps[index],end=trace.steps.length-1,active=preset?.name||file,source=project.files[file]||'',line=step&&(preset||step.file===file)?step.line:0
  const currentCode=(preset?source:project.files[step?.file]||'').split('\n')[(step?.line||1)-1]||''
@@ -166,12 +165,10 @@ export function useStudio(){
   setEdit,
   setMessage,
   setPlaying,
-  setSize,
   setSpeed,
   setTab,
   setWord,
   share,
-  size,
   source,
   speed,
   status,
