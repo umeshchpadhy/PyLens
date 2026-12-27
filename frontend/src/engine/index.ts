@@ -37,27 +37,22 @@ export function fallback(p:ProjectBundle):Trace {
 }
 
 export async function run(p:ProjectBundle):Promise<Trace>{
-  if(navigator.onLine && location.protocol!=='file:'){
-    try{
-      const response=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(p),signal:AbortSignal.timeout(18000)})
-      if(response.ok)return await response.json()
-      if(![404,502,503,504].includes(response.status))return {steps:[],output:'',error:
-        (await response.json()).detail||'Unable to run project'}
-    }catch{ /* No reachable sandbox. Never execute untrusted code automatically in Pyodide. */ }
-  }
   const basic=fallback(p)
-  if(!basic.error)return basic
-  if(p.mode==='pytest'||Object.values(p.files).some(code=>/\b(threading|ThreadPoolExecutor|asyncio)\b/.test(code)))
-    return {steps:[],output:'',error:'This project needs the online Python runner. Reconnect and try again.'}
-  if(!window.confirm('The isolated server is unavailable. Run ONLY your own trusted Python locally? Python here can access this site’s data and the network. Cancel for a limited offline preview.'))return basic
+  if(p.mode==='pytest'||Object.values(p.files).some(code=>/^\s*(?:from|import)\s+(?:threading|concurrent\.futures|asyncio|multiprocessing)\b/m.test(code))){
+    return {steps:[],output:'',error:'For threads, asyncio or pytest, export Project JSON, record it locally with record.py and import the trace. The built-in examples also have recorded playback.'}
+  }
+  if(!navigator.onLine&&!basic.error)return basic
+  if(!window.confirm('Run trusted Python in this browser? Code can access site data and the network. Cancel to use the limited offline preview.'))return basic
   const {default:PythonWorker}=await import('./python.worker.ts?worker&inline')
+  const indexURL=location.protocol==='file:'||import.meta.env.DEV
+    ?'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'
+    :new URL('./python/',location.href).href
   return new Promise(resolve=>{
     const worker=new PythonWorker()
     const done=(trace:Trace)=>{clearTimeout(deadline);worker.terminate();resolve(trace)}
-    const deadline=setTimeout(()=>done({...basic,error:'Local Python timed out. Reconnect and try again.'}),45000)
-    worker.onmessage=e=>done(e.data??basic)
-    worker.onerror=()=>done(basic)
-    worker.postMessage(p)
+    const deadline=setTimeout(()=>done({...basic,error:'Python timed out. Check the connection or shorten the program.'}),60000)
+    worker.onmessage=e=>done(e.data?.failure?basic.error?{...basic,error:e.data.failure}:basic:e.data)
+    worker.onerror=()=>done(basic.error?{...basic,error:'Python could not start. Check your connection or import a local recording.'}:basic)
+    worker.postMessage({project:p,indexURL})
   })
 }

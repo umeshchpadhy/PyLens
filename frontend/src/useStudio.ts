@@ -80,7 +80,21 @@ export function useStudio(){
  useEffect(()=>{const gen=epoch.current;if(location.hash)decode(location.hash).then(p=>{if(p&&epoch.current===gen){load(p);setMessage('Review shared files before running.')}}).catch(err)
  },[])
  useEffect(()=>{if(!preset&&!recorded&&!location.hash&&'indexedDB' in window){const timer=setTimeout(()=>db(project).catch(()=>{}),350);return()=>clearTimeout(timer)}},[project,lesson])
- async function upload(f?:File){if(f&&f.size>4194304)throw Error('Choose a file under 4 MiB.');if(f)load(f.name.endsWith('.zip')?{...pack(''),files:await unzip(f)}:f.name.endsWith('.json')?JSON.parse(await f.text()):pack(await f.text()))}
+ async function upload(f?:File){
+   if(!f)return
+   if(f.size>8*1024*1024)throw Error('Choose a file under 8 MiB.')
+   const name=f.name.toLowerCase()
+   if(name.endsWith('.zip'))return load({...pack(''),files:await unzip(f)})
+   if(!name.endsWith('.json'))return load(pack(await f.text()))
+   const {recording,...bundle}=JSON.parse(await f.text())
+   if(recording && (!Array.isArray(recording.steps)||recording.steps.length>600||
+     typeof recording.output!=='string'||recording.steps.some((s:any)=>!s||!Object.hasOwn(bundle.files,s.file)||!Number.isInteger(s.line)||!Array.isArray(s.stack)||!s.locals)))
+     throw Error('This recording does not contain valid PyLens steps.')
+   load(bundle)
+   if(recording){
+     setTrace(recording);setEdit(false);setTab('Visualize');setPhase('Imported recording')
+   }
+ }
  async function copy(s:string){try{await navigator.clipboard.writeText(s);setMessage('Copied to clipboard')}catch{prompt('Copy this text',s)}}
  async function share(){
    setPlaying(false)
@@ -100,7 +114,8 @@ export function useStudio(){
  function exportProject(v:string){
    setPlaying(false)
    if(v==='png')png().catch(()=>setMessage('Snapshot unavailable in this browser. Try exporting notes instead.'))
-   if(v==='bundle')save('project.pylens.json',new Blob([JSON.stringify(project,null,2)],{type:'application/json'}))
+   if(v==='native')setMessage('For trusted projects only, run python3 record.py project.pylens.json --trusted from the repository. Add --pytest for tests. Import the resulting .trace.json file here.')
+   if(v==='bundle'||v==='native')save('project.pylens.json',new Blob([JSON.stringify(project,null,2)],{type:'application/json'}))
    if(v==='source')save(active.split('/').pop()||'main.py',new Blob([source],{type:'text/plain'}))
    const notes=['# '+active,step?'Step '+(index+1)+' of '+(end+1)+' · '+step.file+' line '+step.line:status,explanation,key&&glossary[key],'~~~python',source,'~~~','## Output',output||'No output',trace.error].filter(Boolean).join('\n')
    if(v==='notes')copy(notes)

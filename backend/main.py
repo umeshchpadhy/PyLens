@@ -1,6 +1,4 @@
-"""Control plane. All project execution happens in disposable containers."""
-import asyncio
-import json
+"""Optional sharing service. The server never executes project code."""
 import os
 import secrets
 import sqlite3
@@ -17,7 +15,6 @@ else:
     from tracer import normalize
 
 app = FastAPI()
-slots = asyncio.Semaphore(3)
 database = os.getenv("PYLENS_DB", "projects.db")
 
 
@@ -70,54 +67,3 @@ def restore(key: str):
     return json.loads(row[0])
 
 
-async def sandbox(data):
-    name = "pylens-" + secrets.token_hex(16)
-    proc = await asyncio.create_subprocess_exec(
-        "docker", "run", "--pull=never", "--rm", "-i", "--name", name,
-        "--read-only", "--network=none", "--cap-drop=ALL", "--security-opt=no-new-privileges",
-        "--memory=192m", "--memory-swap=192m", "--pids-limit=32", "--cpus=1",
-        "--ulimit", "cpu=5:6", "--ulimit", "nofile=96:96", "--ulimit", "fsize=4194304:4194304",
-        "--user=65534:65534", "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=24m,mode=1777",
-        "--log-driver=none", "pylens-runner:local", stdin=asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
-
-    async def transact():
-        proc.stdin.write(data.encode())
-        await proc.stdin.drain()
-        proc.stdin.close()
-        buf = bytearray()
-        while chunk := await proc.stdout.read(65536):
-            buf.extend(chunk)
-            if len(buf) > 4_000_000:
-                raise ValueError("Excess output")
-        if await proc.wait():
-            raise ValueError("Runner stopped")
-        trace = json.loads(buf)
-        if (not isinstance(trace, dict) or not isinstance(trace.get("steps"), list)
-                or len(trace["steps"]) > 600 or not isinstance(trace.get("output"), str)):
-            raise ValueError("Invalid trace")
-        return trace
-
-    try:
-        return await asyncio.wait_for(transact(), 10)
-    finally:
-        if proc.returncode is None:
-            proc.kill()
-            cleanup = await asyncio.create_subprocess_exec(
-                "docker", "rm", "-f", name, stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL)
-            await asyncio.wait_for(cleanup.wait(), 5)
-
-
-@app.post("/api/run")
-async def run(request: Request):
-    data = await read_project(request)
-    if slots.locked():
-        raise HTTPException(429, "All runners busy")
-    async with slots:
-        try:
-            return await sandbox(data)
-        except OSError as exc:
-            raise HTTPException(503, "Docker unavailable") from exc
-        except (asyncio.TimeoutError, ValueError, RecursionError):
-            return {"steps": [], "output": "", "error": "Runner failed or resource limit reached."}

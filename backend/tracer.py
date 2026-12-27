@@ -1,4 +1,4 @@
-"""Trusted test harness and disposable runner entrypoint. Never import into API process."""
+"""Trace trusted local examples or run inside the browser worker."""
 import ast
 import asyncio
 import builtins
@@ -330,7 +330,7 @@ def trace_project(project):
 
 
 def restrict():
-    # Defence in depth. Isolation is supplied by the external container, not this hook.
+    # Defence in depth only. This hook is not a security boundary.
     def audit(event, args):
         if event in {"os.system", "os.exec", "os.posix_spawn", "subprocess.Popen", "os.fork",
                      "socket.connect", "socket.bind", "socket.getaddrinfo", "ctypes.dlopen"}:

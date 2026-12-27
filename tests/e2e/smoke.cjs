@@ -27,6 +27,7 @@ async function smoke(url){
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+    page.on('dialog',async d=>d.message().startsWith('Run trusted Python')?d.accept():d.dismiss())
     await page.goto(url)
     const examples=page.getByLabel('Choose example')
     for(const name of ['comprehension','slicing','counting','sorting','pairs']){
@@ -66,7 +67,7 @@ with zipfile.ZipFile(sys.stdout.buffer,'w',zipfile.ZIP_DEFLATED) as z:
  z.writestr('demo/main.py','from service import double\\nprint(double(2))')
  z.writestr('demo/service.py','def double(n): return n*2')`])
     await page.locator('input[type=file]').setInputFiles({name:'demo.zip',mimeType:'application/zip',buffer})
-    const source=page.getByLabel('Source')
+    const source=page.getByLabel('Source',{exact:true})
     assert.match(await source.inputValue(),/double\(2\)/)
     await source.fill('from service import double\nprint(double(7))')
     await page.locator('.tabs').getByText('Graph').click()
@@ -75,12 +76,23 @@ with zipfile.ZipFile(sys.stdout.buffer,'w',zipfile.ZIP_DEFLATED) as z:
     if(process.env.PREVIEW_URL){
       await page.getByLabel('Speed').selectOption('3')
       await page.getByText('Run main.py',{exact:true}).click()
-      await page.waitForFunction(()=>document.querySelector('.bar').innerText.includes('service.py'))
+      await page.getByText('Run finished',{exact:true}).or(page.getByRole('alert')).waitFor({timeout:65000})
+      if(await page.getByRole('alert').count())throw Error(await page.getByRole('alert').innerText())
+      await page.waitForFunction(()=>document.querySelector('.explanation').innerText.includes('service.py'))
       await page.locator('.tabs').getByText('Output').click()
       await page.locator('.scene').getByText('14',{exact:false}).first().waitFor()
       await examples.selectOption('workers.py')
-      await page.getByText('Run main.py',{exact:true}).click()
       await page.locator('.rail').first().waitFor()
+      console.log('Multi-file ZIP execution and recorded Python worker timeline passed')
+      await page.getByRole('button',{name:'Edit code'}).click()
+      await source.fill('print(1/0)')
+      await page.getByText('Run main.py',{exact:true}).click()
+      await page.getByRole('alert').filter({hasText:'ZeroDivisionError'}).waitFor()
+      await page.getByText('Review code',{exact:true}).click()
+      await source.fill('')
+      await page.getByText('Run main.py',{exact:true}).click()
+      await page.getByText(/Add Python code/).waitFor()
+      console.log('Runtime error recovery and empty input passed')
     }
     const bundle={files:{'main.py':'print(123)'},mode:'main',stdin:''}
     await page.goto(url+'#code='+gzipSync(JSON.stringify(bundle)).toString('base64'))
