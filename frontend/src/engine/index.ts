@@ -52,7 +52,7 @@ export async function run(p:ProjectBundle):Promise<Trace>{
     const done=(trace:Trace)=>{clearTimeout(deadline);worker.terminate();resolve(trace)}
     const deadline=setTimeout(()=>done({...basic,error:'Python timed out. Check the connection or shorten the program.'}),60000)
     worker.onmessage=e=>done(e.data?.failure?basic.error?{...basic,error:e.data.failure}:basic:e.data)
-    worker.onerror=()=>done(basic.error?{...basic,error:'Python could not start. Check your connection or import a local recording.'}:basic)
+    worker.onerror=e=>done(basic.error?{...basic,error:'The browser could not start the Python worker. '+(e.message||'Try opening the downloaded HTML in a current Chrome or Edge window. No project code has been traced.')}:basic)
     worker.postMessage({project:p,indexURL})
   })
 }

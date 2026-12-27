@@ -6,6 +6,17 @@ on:
 permissions:
   contents: read
 jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-save playwright
+      - run: npx playwright install chromium
+      - run: node tests/e2e/portable.cjs
   verify:
     runs-on: ubuntu-latest
     steps:
