@@ -1,0 +1,16 @@
+export type ProjectBundle={files:Record<string,string>,stdin:string,mode:'main'|'pytest'}
+export type CrossFileHop={from:string,to:string}
+export type ReturnValueRecord={type:string,value:unknown}
+export type StateSnapshotDiff={changed:string[],removed:string[]}
+export type DecoratorLayerEvent={name:string,hits?:number,misses?:number}
+export type IteratorCursorEvent={name:string,index:number}
+export type RegexMatchEvent={input:string,groups:string[]}
+export type FileIOEvent={path:string,operation:string}
+export type ThreadTimelineEvent={thread:string,time:number,state:string}
+export type AsyncTaskEvent={task:string,time:number,state:string}
+export type SemaphoreSlotEvent={available:number,total:number}
+export type ImportGraph={from:string,to:string}[]
+export type ContractWiringGraph={contract:string,implementation:string}[]
+export type BuiltinInfo={name:string,description:string}
+export type TraceStep={file:string,line:number,event:string,func:string,locals:Record<string,any>,stack:string[],time:number,thread:string,task?:string,value?:any,ids?:Record<string,number>,output?:string,[key:string]:any}
+export type Trace={steps:TraceStep[],output:string,error?:string,imports?:ImportGraph}

@@ -1,0 +1,54 @@
+name: Desktop preview
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -r backend/requirements.txt
+          python tests/backend/test_tracer.py
+          cd frontend
+          npm install
+          npx tsc --noEmit
+          npm run build
+          cd ..
+          node --test tests/frontend-unit/*.mjs frontend/src/presets/core/*.test.cjs
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          docker compose build runner
+          python -m uvicorn preview:app --port 8080 &
+          curl --retry 10 --retry-connrefused http://127.0.0.1:8080/
+          PREVIEW_URL=http://127.0.0.1:8080/ node tests/e2e/smoke.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PyLens-desktop
+          path: frontend/dist/
+  publish:
+    needs: verify
+    if: vars.PYLENS_HOST != ''
+    runs-on: ubuntu-latest
+    environment: preview
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PyLens-desktop
+          path: web
+      - name: Publish static desktop preview
+        env:
+          HOST: ${{ vars.PYLENS_HOST }}
+          KEY: ${{ secrets.PYLENS_SSH_KEY }}
+          KNOWN: ${{ secrets.PYLENS_KNOWN_HOSTS }}
+        run: |
+          echo "$KEY" > "$RUNNER_TEMP/key"
+          chmod 600 "$RUNNER_TEMP/key"
+          echo "$KNOWN" > "$RUNNER_TEMP/hosts"
+          scp -o UserKnownHostsFile="$RUNNER_TEMP/hosts" -i "$RUNNER_TEMP/key" -r web/* "$HOST:/srv/pylens-preview/"

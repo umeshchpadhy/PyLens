@@ -1,0 +1,1 @@
+See shared/trace-schema.ts. POST /api/run ProjectBundle -> Trace. POST /api/projects/share ProjectBundle -> {id:string}. GET /api/projects/{id} -> ProjectBundle. Paths relative UTF8, lines 1-based, time ms. Optional extensions on TraceStep.

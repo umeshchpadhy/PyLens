@@ -1,0 +1,51 @@
+.pyl-core {
+  box-sizing:border-box;width:100%;min-height:390px;padding:20px 8px;
+  display:flex;flex-flow:column;align-items:center;justify-content:center;gap:14px;
+  font:500 clamp(12px,1.55vw,15px)/1.55 'JetBrains Mono',monospace;text-align:center;
+  color:#e6edf7;container-type:inline-size;
+}
+.pyl-core * {box-sizing:border-box}
+.pyl-core .amber{color:#eab308}
+.pyl-core .red{color:#ef4444}
+.pyl-core .green{color:#22c55e}
+.pyl-core .blue{color:#38bdf8}
+.pyl-core small {display:block;font-size:.84em;color:#94a3b8;line-height:1.8}
+.pyl-core .strip,.pyl-core .pipeline {display:flex;gap:2%;justify-content:center;width:100%}
+.pyl-core .strip>div {width:15%;max-width:60px}
+.pyl-core b,.pyl-core .pill {
+  display:grid;place-items:center;min-height:44px;background:#161821;border:1px solid #2a2e3b;
+  border-radius:9px;font-weight:600;transition:color .22s,border-color .22s,background .22s;
+}
+.pyl-core b:is(.green,.amber,.red),.pyl-core .pill:is(.green,.red){
+  background:color-mix(in srgb,currentColor 10%,#111318);border-color:currentColor;
+}
+.pyl-core .strip>b {width:15%;max-width:60px}
+.pyl-core .pipeline {align-items:center;margin:6px 0}
+.pyl-core .pill {display:block;padding:12px}
+.pyl-core .empty {border-style:dashed;background:transparent}
+.pyl-core .big {font-size:1.45em}
+.pyl-core .results {text-align:left;line-height:2}
+.pyl-core .counts {width:min(325px,100%)}
+.pyl-core .counts>div {display:grid;grid-template-columns:68px 1fr 24px;align-items:center;gap:12px;margin:7px 0}
+.pyl-core .counts b {min-height:32px}
+.pyl-core .counts>div>div {background:#161821;border-radius:4px}
+.pyl-core .counts>div>div>div {background:#38bdf8;border-radius:4px;height:9px;transition:width .45s ease}
+.pyl-core .rank {position:relative;width:214px;height:233px}
+.pyl-core .rank>div {width:100%;display:grid;grid-template-columns:28px 1fr 64px;align-items:center;height:52px;}
+.pyl-core .pair {width:min(284px,100%)}
+.pyl-core .columns {display:flex;position:relative;margin:5px 0}
+.pyl-core .columns>div {position:relative;width:33.333%;padding:3px}
+.pyl-core .columns b {margin:3px;min-height:33px}
+.pyl-core .columns>div>span {position:absolute;inset:0;border:2px solid #eab308;background:#eab3080a;border-radius:12px;}
+.pyl-core .caption {font:500 14px/1.55 Inter,sans-serif;animation:pyl-in .28s ease;margin-top:8px}
+.pyl-core .drop {display:inline-block;animation:pyl-drop .45s ease}
+.pyl-core .pop {display:inline-block;animation:pyl-in .4s cubic-bezier(.2,.9,.3,1.48)}
+@keyframes pyl-in {from{opacity:0;transform:translateY(7px) scale(.91)}}
+@keyframes pyl-drop {from{opacity:0;transform:translateY(-45px)}}
+@container (max-width:345px) {
+  .pyl-core .strip {font-size:11px;gap:1.5%}
+  .pyl-core .strip small {font-size:9px}
+  .pyl-core .results {font-size:11px}
+  .pyl-core .pill {padding:11px 6px}
+}
+@media (prefers-reduced-motion:reduce){.pyl-core *{animation:none!important;transition:none!important}}
