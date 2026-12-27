@@ -11,6 +11,15 @@ module.exports=async function presentation(page){
    },null,{timeout:3000}).catch(async e=>{
      throw Error(label+' '+JSON.stringify(await page.evaluate(()=>['.viewport','.sheet','footer'].map(n=>document.querySelector(n)?.getBoundingClientRect())))+' '+e.message)
    })
+   const tip=page.locator('#studio[data-present=true] .visual div.tip')
+   assert(await tip.isVisible(),label+' missing full-screen tip')
+   assert(await tip.locator('b').innerText(),label+' missing glossary term')
+   assert(await tip.evaluate(el=>{
+     const rect=el.getBoundingClientRect()
+     const scene=document.querySelector('.scene').getBoundingClientRect()
+     const footer=document.querySelector('footer').getBoundingClientRect()
+     return rect.top>=scene.bottom-1 && Math.abs(rect.bottom-footer.top)<=1 && rect.right<=innerWidth+1
+   }),label+' tip must sit between the diagram and playback')
    const result=await page.evaluate(()=>{
      const f=document.querySelector('footer').getBoundingClientRect()
      const s=document.querySelector('#studio')

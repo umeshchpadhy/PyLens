@@ -74,3 +74,17 @@ main.presenting{position:fixed;inset:0;z-index:20;background:#08090c;width:100%;
  #studio[data-present=true] footer button,#studio[data-present=true] footer select{min-height:34px}
  #studio[data-present=true] footer input{flex:1;width:auto}
 }
+#studio[data-present=true] .tip{
+  flex:none;
+  flex-wrap:nowrap;
+  justify-content:center;
+  gap:10px;
+  padding:clamp(6px,1.3vh,14px) 16px;
+  font-size:clamp(13px,1.05vw,16px);
+  background:#101721;
+  color:#c4d2e4;
+}
+#studio[data-present=true] .tip b{flex:none;color:#83d8ff}
+@media(max-width:600px){
+  #studio[data-present=true] .tip{padding:7px 10px;gap:6px;font-size:12px}
+}

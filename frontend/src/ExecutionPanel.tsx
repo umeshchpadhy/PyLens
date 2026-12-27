@@ -21,6 +21,6 @@ export function ExecutionPanel({studio,viewing}:{studio:Studio,viewing:boolean})
  <button key={w} className={w===key?'on':''} aria-pressed={key===w} onClick={()=>{setPlaying(false);setWord(w)}}>{w}</button>)}</div>}
  <div className="scene" data-fit={tab!=='Graph'} key={tab} tabIndex={0} aria-label={tab}>
  {tab==='Graph'?content:<FitScene lesson={!!preset&&tab==='Visualize'} wide={viewing} frame={index}>{content}</FitScene>}</div>
- {!viewing&&key&&tab==='Visualize'&&<div className="tip"><BookOpen/><b>{key}</b>{glossary[key]}</div>}</section>
+ {key&&tab==='Visualize'&&<div className="tip"><BookOpen/><b>{key}</b>{glossary[key]}</div>}</section>
  </>
 }
