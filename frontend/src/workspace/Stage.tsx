@@ -56,15 +56,22 @@ function Calls({past}:{past:Step[]}){
 
 export function ProjectMap({project,trace,index,onSelect}:{project:ProjectBundle,trace:Trace,index:number,onSelect?:(f:string)=>void}){
   const now=trace.steps[index]
-  return <section className="pyl-stage"><h4>Project map</h4>
-    {Object.entries(project.files).map(([file,source])=>{
-      const imports=trace.imports?.filter(edge=>edge.from===file).map(edge=>edge.to)??[]
-      const declarations=file.endsWith('.py')?[...source.matchAll(/^\s*((?:async )?def \w+|class [^:\n]+|@[^\n]+|(?:from|import) [^\n]+)/gm)].map(m=>m[1]):[]
-      return <details key={file} className={now?.file===file?'current':''} open={now?.file===file}><summary onClick={()=>onSelect?.(file)}>{file} {now?.file===file&&'· '+now.line}</summary>
-        {imports.map((to,i)=><div key={i} className="flow">↳ {to}</div>)}
-        {declarations.map((d,i)=><div className={/^class|^@/.test(d)?'purple':''} key={i}>{d}</div>)}
-        {!file.endsWith('.py')&&<pre>{source.slice(0,1500)}</pre>}
-      </details>
+  const [query,setQuery]=React.useState('')
+  const names=Object.keys(project.files)
+  const visible=names.filter(f=>f.toLowerCase().includes(query.toLowerCase()))
+  return <section className="pyl-stage map">
+    <h4>Project map · {names.length} files</h4>
+    {names.length>4&&<input type="search" aria-label="Filter files" placeholder="Filter files" value={query} onChange={e=>setQuery(e.target.value)}/>}
+    {!visible.length&&<p>No matching files. Try a shorter name.</p>}
+    {visible.map(file=>{
+      const imports=[...new Set(trace.imports?.filter(edge=>edge.from===file).map(edge=>edge.to))]
+      const visits=trace.steps.filter(step=>step.file===file).length
+      return <div key={file}>
+        <button className={now?.file===file?'current':''} onClick={()=>onSelect?.(file)}>
+          <strong>{file}</strong><small>{now?.file===file?'Current · line '+now.line:visits?visits+' steps':file==='main.py'?'Entry point':'Open'} →</small>
+        </button>
+        {imports.length>0&&<small>Imports {imports.join(', ')}</small>}
+      </div>
     })}
   </section>
 }
@@ -78,7 +85,11 @@ export default function Stage({trace,index,project}:{trace:Trace,index:number,pr
   const before=localPast.slice(0,-1).reverse().find(x=>x.func===s.func && x.file===s.file && x.stack?.length===s.stack?.length)
   const executed=before?(project.files[before.file]||"").split("\n")[before.line-1]||"":""
   const line=(project.files[s.file]||'').split('\n')[s.line-1]||''
+  const [onlyChanges,setOnlyChanges]=React.useState(false)
   const entries=Object.entries(s.locals||{})
+  const differs=([k,v]:[string,unknown])=>changed(v,before?.locals?.[k])
+  const visible=onlyChanges?entries.filter(differs):entries
+  const removed=Object.keys(before?.locals||{}).filter(k=>!Object.hasOwn(s.locals||{},k))
   const pipeline=line.match(/\b(map|filter|reduce)\s*\(|\bfor\b.+\bin\b/)
   const concurrent=trace.steps.some(x=>x.task||x.thread!==s.thread||x.state==='sleeping'||x.state==='waiting')
   const returns=past.filter(x=>x.event==='return'&&x.func!=='<module>')
@@ -90,7 +101,7 @@ export default function Stage({trace,index,project}:{trace:Trace,index:number,pr
   return <div className="pyl-stage">
     <section><h4>Call stack</h4><div className="flexible">{(s.stack?.length?s.stack:[s.file]).map((f,i)=><React.Fragment key={i}>{i>0&&'→'}<span className={'tile '+(i===s.stack?.length-1?'current':'')}>{f}</span></React.Fragment>)}</div>
       {s.closure?.length>0&&<div className="purple">Local → Enclosing ({s.closure.join(', ')}) → Global → Builtins</div>}
-      {prev&&prev.file!==s.file&&lane(prev)===lane(s)&&<div key={index} className="flow">{prev.file} → {s.file} · {prev.exception||prev.valueRepr||show(s.locals)}</div>}
+      {prev&&prev.file!==s.file&&lane(prev)===lane(s)&&<div key={index} className="flow">{prev.file} → {s.file} · {prev.exception||prev.valueRepr||'line '+s.line}</div>}
       {s.types?.self&&<div className="purple">self → {s.types.self}.{s.func}()</div>}
       {s.event==='yield'&&<span className="current">Paused at yield · {s.valueRepr||show(s.value)}</span>}
       {/(__enter__|__exit__)/.test(s.func)&&<div className="pass">{s.func==='__enter__'?'Opening context':'Cleaning up context'}</div>}
@@ -104,20 +115,25 @@ export default function Stage({trace,index,project}:{trace:Trace,index:number,pr
       return <span key={i} title={group>=0?'Group '+(group+1):''} style={{whiteSpace:'pre-wrap',color:group<0?'inherit':['#38bdf8','#c084fc','#4ade80','#facc15'][group%4]}}>{char}</span>
     })}</section>}
     {pipeline&&<div key={index} className="flow">Input → {pipeline[1]||'iterate'} → {line.includes('=')?line.split('=')[0]:'loop body'}</div>}
-    <section><h4>Local variables</h4>
+    <section><div className="inspect"><h4>Variables · {entries.length}</h4><label><input type="checkbox" checked={onlyChanges} onChange={e=>setOnlyChanges(e.target.checked)}/> Changes only</label></div>
+      {removed.map(k=><div key={k}>{k} · removed</div>)}
+      {onlyChanges&&entries.length>0&&!visible.length&&!removed.length&&<small>No variables changed in this step.</small>}
       {!entries.length&&<small>No values assigned in this frame yet.</small>}
-      {entries.map(([k,v])=>{
+      {visible.map(([k,v])=>{
         const aliases=obj(v)&&s.ids?.[k]!=null?entries.filter(([n])=>n!==k&&s.ids?.[n]===s.ids?.[k]).map(([n])=>n):[]
         const copy=obj(v)&&s.ids?.[k]!=null&&entries.some(([n,x])=>n!==k&&s.ids?.[n]!==s.ids?.[k]&&!changed(x,v)&&executed.includes(n)&&executed.includes(k)&&/copy|\[:\]|list\(/.test(executed))
         const cursor=obj(v)?v.index??v._index??v.cursor??v._cursor:null
-        return <div key={k} style={{marginBottom:10}}>
-          <b>{k}</b> <small>{s.types?.[k]}</small> {s.frozen?.includes(k)&&<span className="purple">🔒 frozen</span>}
+        const flag=differs([k,v])?(Object.hasOwn(before?.locals||{},k)?'changed':'new'):''
+        const summary=<><b>{k}</b> <small>{s.types?.[k]}</small> {flag&&<small className="flow">{flag}</small>}</>
+        if(!obj(v)&&show(v).length<85)return <div className="scalar" key={k}>{summary}<code>{show(v)}</code></div>
+        return <details key={k} className="variable"><summary>{summary} · {Array.isArray(v)?v.length+' items':show(v).slice(0,48)+(show(v).length>48?'…':'')}</summary>
+          {s.frozen?.includes(k)&&<span className="purple">🔒 frozen</span>}
           {aliases.length>0&&<span className="flow"> ↔ {aliases.join(', ')} · shared reference</span>}
           {copy&&<span className="pass">Independent copy</span>}
           {Number.isInteger(cursor)&&<span className="current"> ▸ index {cursor}</span>}
           {Array.isArray(v)&&/window/i.test(k)&&<span className="flow"> [ size {v.length} ]</span>}
           <Data v={v} prev={before?.locals?.[k]} cursor={[s.locals.r??s.locals.row,s.locals.c??s.locals.col]}/>
-        </div>
+        </details>
       })}
     </section>
     <Calls past={localPast}/>
@@ -125,6 +141,5 @@ export default function Stage({trace,index,project}:{trace:Trace,index:number,pr
     {Object.keys(files).length>0&&<section><h4>Workspace files</h4>
       {(s.event==='replace'||line.includes('os.replace('))&&<div className="flow">Atomic swap · {s.operation||line.trim()}</div>}
       {Object.entries(files).map(([k,v])=><details key={k} open={changed(v,prev?.files?.[k]??project.files[k])}><summary>{k}</summary><pre>{String(v).slice(0,2048)}</pre></details>)}</section>}
-    {(Object.keys(project.files).length>1||/\b(ABC|Protocol)\b/.test(project.files[s.file]||''))&&<ProjectMap {...{trace,index,project}}/>}
   </div>
 }

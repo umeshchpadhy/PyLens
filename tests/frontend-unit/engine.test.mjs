@@ -17,7 +17,9 @@ test('concepts include method names and single-line descriptions',()=>{
     assert.ok(glossary[key])
   for(const definition of Object.values(glossary))assert.match(definition,/^[^\r\n]+\.$/)
 })
-test('gzip links round-trip unicode, multiline stdin and fragment characters',async()=>{
+test('gzip links round-trip unicode, multiline stdin and fragment characters',async t=>{
+  globalThis.confirm=()=>true
+  t.after(()=>delete globalThis.confirm)
   const p=project('print("🐍 # + &")','café\nनमस्ते\n')
   const hash=await link(p)
   assert.match(hash,/^#code=H4sI/)

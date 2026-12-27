@@ -1,5 +1,8 @@
-name: Desktop preview
-on: workflow_dispatch
+name: PyLens browser checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -15,10 +18,9 @@ jobs:
           python-version: "3.12"
       - run: |
           pip install -r backend/requirements.txt
-          python tests/backend/test_tracer.py
+          python -m unittest discover -s tests/backend
           cd frontend
           npm install
-          npx tsc --noEmit
           npm run build
           cd ..
           node --test tests/frontend-unit/*.mjs frontend/src/presets/core/*.test.cjs
@@ -28,13 +30,14 @@ jobs:
           python -m uvicorn preview:app --port 8080 &
           curl --retry 10 --retry-connrefused http://127.0.0.1:8080/
           PREVIEW_URL=http://127.0.0.1:8080/ node tests/e2e/smoke.cjs
+          cd frontend && npx tsc --noEmit
       - uses: actions/upload-artifact@v4
         with:
           name: PyLens-desktop
           path: frontend/dist/
   publish:
     needs: verify
-    if: vars.PYLENS_HOST != ''
+    if: github.event_name == 'workflow_dispatch' && vars.PYLENS_HOST != ''
     runs-on: ubuntu-latest
     environment: preview
     steps:

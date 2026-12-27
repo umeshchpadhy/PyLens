@@ -13,4 +13,4 @@ export type ImportGraph={from:string,to:string}[]
 export type ContractWiringGraph={contract:string,implementation:string}[]
 export type BuiltinInfo={name:string,description:string}
 export type TraceStep={file:string,line:number,event:string,func:string,locals:Record<string,any>,stack:string[],time:number,thread:string,task?:string,value?:any,ids?:Record<string,number>,output?:string,[key:string]:any}
-export type Trace={steps:TraceStep[],output:string,error?:string,imports?:ImportGraph}
+export type Trace={steps:TraceStep[],output:string,error?:string,imports?:ImportGraph,truncated?:boolean}

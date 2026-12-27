@@ -39,6 +39,28 @@ async function smoke(url){
       await page.getByTitle('Restart',{exact:true}).click()
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
     }
+    await examples.selectOption('fleet.py')
+    await page.getByRole('button',{name:'Graph',exact:true}).click()
+    await page.locator('.map button').filter({hasText:'fleet/service.py'}).click()
+    await page.getByLabel('Source code').waitFor()
+    assert.match(await page.locator('.code').innerText(),/inspect_fleet/)
+    for(const width of [320,390,768,860,1200]){
+      await page.setViewportSize({width,height:840})
+      for(const name of ['Visualize','Code','Graph','Output']){
+        await page.getByRole('button',{name,exact:true}).click()
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow at '+width)
+        assert.equal(await page.locator('.code').isVisible(),name==='Code'||width>800)
+        assert.equal(await page.locator('.visual').isVisible(),name!=='Code')
+      }
+    }
+    await page.setViewportSize({width:1440,height:900})
+    await examples.selectOption('comprehension.py')
+    for(const value of ['markdown','bundle','png']){
+      const download=page.waitForEvent('download')
+      await page.getByLabel('Export',{exact:true}).selectOption(value)
+      assert.equal(await (await download).failure(),null)
+    }
+    console.log('Responsive layouts, map navigation and downloads passed')
     const buffer=execFileSync('python3',['-c',`import zipfile,sys
 with zipfile.ZipFile(sys.stdout.buffer,'w',zipfile.ZIP_DEFLATED) as z:
  z.writestr('demo/main.py','from service import double\\nprint(double(2))')
@@ -48,9 +70,10 @@ with zipfile.ZipFile(sys.stdout.buffer,'w',zipfile.ZIP_DEFLATED) as z:
     assert.match(await source.inputValue(),/double\(2\)/)
     await source.fill('from service import double\nprint(double(7))')
     await page.locator('.tabs').getByText('Graph').click()
-    await page.locator('.scene summary').filter({hasText:'service.py'}).first().click()
+    await page.locator('.scene button').filter({hasText:'service.py'}).first().click()
     assert.match(await source.inputValue(),/def double/)
     if(process.env.PREVIEW_URL){
+      await page.getByLabel('Speed').selectOption('3')
       await page.getByText('Run main.py',{exact:true}).click()
       await page.waitForFunction(()=>document.querySelector('.bar').innerText.includes('service.py'))
       await page.locator('.tabs').getByText('Output').click()
